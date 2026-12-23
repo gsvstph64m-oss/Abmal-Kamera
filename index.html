@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Abmal-Kamera</title>
+<meta name="claude:search" content="Kamera-App zum Abmalen: legt ein eigenes Bild halbtransparent über das Live-Kamerabild einer Leinwand, damit man es beim Blick aufs Handy nachzeichnen kann. Mit Deckkraft, Linienmodus, Raster, Ecken-Anpassung, Fixieren und Lupe. Vollbild-Ansicht mit weißer Werkzeugleiste. Auch: AR-Zeichnen, Tracing-App, Camera Lucida, Projektor-Ersatz.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Abmal-Kamera">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171c);--ink:light-dark(#14141a,#f4f4f6);--soft:light-dark(#ececf0,#2b2b33);--blue:light-dark(#1f2fd6,#8f9bff);--on:light-dark(#fff,#10123a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:#b9482f;color:var(--ink);font:500 16px/1.35 "Familjen Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;outline-offset:-4px}
+#world{position:absolute;inset:0;transform-origin:0 0}
+#scene,#cam{position:absolute;inset:0;width:100%;height:100%}#cam{object-fit:cover;background:#000}
+#pic{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.corner{position:absolute;width:48px;height:48px;margin:-24px;padding:0;background:none;touch-action:none}
+.corner::after{content:"";position:absolute;inset:11px;border-radius:50%;background:#1f2fd6;border:3px solid #fff;box-shadow:0 1px 4px #0008}
+button,.btn{font:inherit;color:inherit;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--soft);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+:focus-visible,.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true],.main{background:var(--blue);color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+#top{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+#top>*,#msg button{pointer-events:auto}#top>#msg{pointer-events:none}#top .btn,#top button:not(.main){background:var(--bg)}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+#msg{flex-basis:100%;margin:0;background:var(--bg);padding:10px 14px;border-radius:10px;max-width:520px;font-size:15px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#msg button{flex:none}
+#tray{position:fixed;bottom:0;left:0;right:0;margin:auto;max-width:720px;background:var(--bg);border-radius:18px 18px 0 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.row{display:flex;gap:8px;align-items:center}.row>button{flex:1}
+.row label{flex:none;width:78px}.row output{width:46px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--blue)}
+#tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#tools button{padding:0 2px;font-size:15px}
+.ink{flex:none!important;width:44px;padding:0;position:relative}.ink::after{content:"";width:22px;height:22px;border-radius:50%;background:var(--c);border:1px solid #888}
+@media(orientation:landscape) and (max-height:520px){#tray{left:auto;top:0;width:320px;border-radius:18px 0 0 18px;align-content:end;overflow:auto;margin:0;padding-right:max(16px,env(safe-area-inset-right,0px))}.locked #tray{top:auto;border-radius:18px 0 0 0}#top{right:336px}}
+</style></head><body>
+<div id="stage" tabindex="0" role="application" aria-label="Vorlage verschieben: ziehen, mit zwei Fingern zoomen und drehen. Tastatur: Pfeile, Plus, Minus, Komma, Punkt.">
+ <div id="world">
+  <svg id="scene" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+   <rect x="-1000" width="2400" height="800" fill="#b9482f"/><path d="M-1000 610H1400V800H-1000Z" fill="#7d2c1f"/>
+   <path d="M192 60h18v640h-18z" fill="#c98b4a"/><path d="M204 60h6v640h-6z" fill="#a36a31"/>
+   <path d="M95 440h18L70 740H50zM287 440h18l45 300h-20z" fill="#a36a31"/>
+   <path d="M58 128h300v340H58z" fill="#7d2c1f" opacity=".5"/>
+   <path d="M46 116h300v340H46z" fill="#fbf8f1"/><path d="M338 116h8v340H46v-8h292z" fill="#dcd5c6"/>
+   <path d="M30 456h340v16H30z" fill="#dba05c"/><path d="M30 472h340v8H30z" fill="#a36a31"/>
+  </svg>
+  <video id="cam" playsinline muted autoplay hidden></video>
+  <canvas id="pic"></canvas>
+ </div>
+ <div id="corners" hidden></div>
+</div>
+<div id="top">
+ <label class="btn" for="file">Bild wählen<input id="file" type="file" accept="image/*"></label>
+ <button id="start" class="main">Kamera starten</button>
+ <button id="unzoom" hidden></button>
+ <p id="msg" role="status"><span id="msgt"></span><button id="msgx">OK</button></p>
+</div>
+<div id="tray">
+ <div class="row"><label for="op">Deckkraft</label><input id="op" type="range" min="0" max="100"><output id="opv" for="op"></output></div>
+ <div id="edit" style="display:grid;gap:8px">
+  <div class="row" id="modes"><button data-m="photo">Original</button><button data-m="gray">Grau</button><button data-m="line">Linien</button></div>
+  <div class="row" id="lines"><label for="det">Details</label><input id="det" type="range" min="1" max="100"><button class="ink" data-c="#14141a" style="--c:#14141a" aria-label="Schwarze Linien"></button><button class="ink" data-c="#ffffff" style="--c:#fff" aria-label="Weiße Linien"></button><button class="ink" data-c="#ff2020" style="--c:#ff2020" aria-label="Rote Linien"></button></div>
+  <div id="tools"><button id="warp">Ecken</button><button id="grid">Raster</button><button id="flip">Spiegeln</button><button id="rot">Drehen</button><button id="fit">Einpassen</button><button id="undo">Zurück</button></div>
+ </div>
+ <div class="row"><button id="lock" class="main">Fixieren</button><button id="blink">Blinken</button><button id="torch" hidden>Licht</button></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),stage=$('stage'),pic=$('pic'),cam=$('cam');
+const W=()=>stage.clientWidth,H=()=>stage.clientHeight;
+const S={op:55,mode:'photo',det:55,col:'#14141a',grid:false,flip:false,n:null};
+try{Object.assign(S,JSON.parse(localStorage.abmal||'{}'))}catch{}
+let src,q=[],view={s:1,x:0,y:0},locked=false,warp=false,blink=0,stream=null,own=false,hist=[],torch=false,wake=null;
+let mt;const say=t=>{clearTimeout(mt);if(t)mt=setTimeout(()=>$('msg').hidden=true,7000);$('msgt').textContent=t;$('msg').hidden=!t};
+// Position wird relativ zur Bildschirmmitte gespeichert
+const save=()=>{const m=Math.min(W(),H());S.n=q.map(p=>[(p[0]-W()/2)/m,(p[1]-H()/2)/m]);try{localStorage.abmal=JSON.stringify(S)}catch{}};
+const db=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('abmal',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('f',mode),x=fn(t.objectStore('f'));t.oncomplete=()=>ok(x.result);t.onerror=()=>no(t.error)}});
+
+function sample(){
+ const c=document.createElement('canvas');c.width=900;c.height=1000;const g=c.getContext('2d');
+ const P=(d,f)=>{g.fillStyle=f;g.fill(new Path2D(d))};
+ P('M120 800C260 750 700 750 800 800C740 870 200 880 120 800Z','#d9cfbd');
+ P('M450 210C340 210 345 340 325 420C305 510 200 570 200 700C200 830 320 880 450 880C580 880 700 830 700 700C700 570 595 510 575 420C555 340 560 210 450 210Z','#e3b52c');
+ P('M450 210C530 230 520 340 535 430C555 530 620 590 600 710C585 810 510 860 450 880C580 880 700 830 700 700C700 570 595 510 575 420C555 340 560 210 450 210Z','#bd7a1c');
+ P('M380 330C350 440 270 540 265 660C262 710 300 720 310 670C325 580 400 480 405 350C405 310 388 300 380 330Z','#f7dd80');
+ P('M438 225C440 160 455 120 490 80L515 98C480 135 468 170 466 228Z','#5b3a22');
+ P('M480 150C540 60 680 50 780 120C700 210 560 220 480 150Z','#3f7d3a');P('M480 150C580 150 690 140 780 120C700 210 560 220 480 150Z','#28592b');
+ return c;
+}
+function setSrc(img,w,h){const k=Math.min(1,1400/Math.max(w,h));src=document.createElement('canvas');src.width=Math.max(1,Math.round(w*k));src.height=Math.max(1,Math.round(h*k));src.getContext('2d').drawImage(img,0,0,src.width,src.height)}
+async function load(blob){
+ const u=URL.createObjectURL(blob);
+ try{const i=new Image();i.src=u;await i.decode();setSrc(i,i.naturalWidth||1000,i.naturalHeight||1000);own=true}finally{URL.revokeObjectURL(u)}
+}
+function render(){
+ const w=pic.width=src.width,h=pic.height=src.height,g=pic.getContext('2d',{willReadFrequently:true});
+ g.save();if(S.flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(src,0,0);g.restore();
+ if(S.mode!=='photo'){
+  const im=g.getImageData(0,0,w,h),d=im.data,n=w*h;let a=new Float32Array(n);
+  for(let i=0;i<n;i++){const k=d[i*4+3]/255;a[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)*k+255*(1-k)}
+  if(S.mode==='gray')for(let i=0;i<n;i++)d[i*4]=d[i*4+1]=d[i*4+2]=a[i];
+  else{
+   for(let r=0;r<2;r++){const b=a.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;b[i]=(4*a[i]+2*(a[i-1]+a[i+1]+a[i-w]+a[i+w])+a[i-w-1]+a[i-w+1]+a[i+w-1]+a[i+w+1])/16}a=b}
+   const t=4+150*(1-S.det/100)**2,c=[1,3,5].map(i=>parseInt(S.col.slice(i,i+2),16));d.fill(0);
+   for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){const i=y*w+x,A=a[i-w-1],B=a[i-w],C=a[i-w+1],D=a[i-1],E=a[i+1],F=a[i+w-1],G=a[i+w],I=a[i+w+1];
+    const m=Math.hypot(C+2*E+I-A-2*D-F,F+2*G+I-A-2*B-C);if(m>t){const o=i*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=Math.min(255,80+(m-t)*6)}}
+  }
+  g.putImageData(im,0,0);
+ }
+ if(S.grid){for(const[c,l]of[['#fff',5],['#1f2fd6',2.5]]){g.strokeStyle=c;g.lineWidth=l*Math.max(w,h)/1000;g.beginPath();for(let i=0;i<=4;i++){g.moveTo(w*i/4,0);g.lineTo(w*i/4,h);g.moveTo(0,h*i/4);g.lineTo(w,h*i/4)}g.stroke()}}
+}
+// Bild auf ein beliebiges Viereck abbilden (Perspektive)
+function place(){
+ const w=pic.width,h=pic.height,[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q;
+ const a1=x1-x2,a2=x3-x2,sx=x0-x1+x2-x3,b1=y1-y2,b2=y3-y2,sy=y0-y1+y2-y3,D=a1*b2-a2*b1||1e-6,g=(sx*b2-a2*sy)/D,k=(a1*sy-sx*b1)/D;
+ pic.style.transform=`matrix3d(${[(x1-x0+g*x1)/w,(y1-y0+g*y1)/w,0,g/w,(x3-x0+k*x3)/h,(y3-y0+k*y3)/h,0,k/h,0,0,1,0,x0,y0,0,1].map(v=>v.toFixed(12)).join()})`;
+ $('world').style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;
+ [...$('corners').children].forEach((b,i)=>{b.style.left=q[i][0]*view.s+view.x+'px';b.style.top=q[i][1]*view.s+view.y+'px'});
+ $('unzoom').hidden=view.s<1.01;$('unzoom').textContent='Lupe '+view.s.toFixed(1).replace('.',',')+'× aus';
+}
+function fit(){
+ let x,y,w,h;const r=pic.width/pic.height;
+ if(!stream&&!own){const k=Math.max(W()/400,H()/800);x=W()/2-154*k;y=H()/2-284*k;w=300*k;h=340*k}
+ else{const t=$('tray').getBoundingClientRect(),side=t.left>W()*.3&&t.height>H()*.6;x=16;y=70;w=(side?t.left:W())-32;h=(side?H()-16:t.top-16)-y}
+ const k=Math.min(w/r,Math.max(h,120))*.92,cx=x+w/2,cy=y+h/2,a=k*r/2,b=k/2;
+ q=[[cx-a,cy-b],[cx+a,cy-b],[cx+a,cy+b],[cx-a,cy+b]];
+}
+function ui(){
+ $('op').value=S.op;$('opv').textContent=S.op+' %';$('det').value=S.det;
+ document.querySelectorAll('[data-m]').forEach(b=>b.ariaPressed=b.dataset.m===S.mode);
+ document.querySelectorAll('[data-c]').forEach(b=>b.ariaPressed=b.dataset.c===S.col);
+ $('lines').hidden=S.mode!=='line';$('edit').style.display=locked||warp?'none':'grid';
+ $('grid').ariaPressed=S.grid;$('flip').ariaPressed=S.flip;$('warp').ariaPressed=warp;$('blink').ariaPressed=!!blink;$('torch').ariaPressed=torch;
+ $('lock').textContent=locked?'Lösen':warp?'Ecken fertig':'Fixieren';$('undo').disabled=!hist.length;$('corners').hidden=!warp||locked;
+ document.body.classList.toggle('locked',locked||warp);
+ $('top').firstElementChild.hidden=locked;$('start').hidden=!!stream;
+ pic.style.opacity=S.op/100;
+}
+const all=()=>{render();place();ui();save()};
+const mark=()=>{hist.push(q.map(p=>[...p]));if(hist.length>40)hist.shift();$('undo').disabled=false};
+const mid=()=>[0,1].map(i=>q.reduce((s,p)=>s+p[i],0)/4);
+const sim=(c,re,im,dx=0,dy=0)=>{q=q.map(([x,y])=>{const a=x-c[0],b=y-c[1];return[c[0]+a*re-b*im+dx,c[1]+a*im+b*re+dy]})};
+const clampV=()=>{view.s=Math.min(8,Math.max(1,view.s));view.x=Math.min(0,Math.max(W()*(1-view.s),view.x));view.y=Math.min(0,Math.max(H()*(1-view.s),view.y))};
+const size=()=>Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1]);
+
+const pts=new Map();
+stage.addEventListener('pointerdown',e=>{if(!$('msg').hidden)say('');if(e.target.closest('.corner'))return;stage.setPointerCapture(e.pointerId);if(!pts.size&&!locked)mark();if(pts.size<2)pts.set(e.pointerId,[e.clientX,e.clientY])});
+stage.addEventListener('pointermove',e=>{
+ if(!pts.has(e.pointerId))return;
+ const old=[...pts.values()].map(p=>[...p]);pts.set(e.pointerId,[e.clientX,e.clientY]);const now=[...pts.values()];
+ const m=l=>l.length<2?l[0]:[(l[0][0]+l[1][0])/2,(l[0][1]+l[1][1])/2],A=m(old),B=m(now);let re=1,im=0;
+ if(now.length>1){const ax=old[1][0]-old[0][0],ay=old[1][1]-old[0][1],bx=now[1][0]-now[0][0],by=now[1][1]-now[0][1],n=ax*ax+ay*ay||1;re=(ax*bx+ay*by)/n;im=(ax*by-ay*bx)/n}
+ if(locked){const s=view.s,k=Math.min(8,Math.max(1,s*Math.hypot(re,im)))/s;view={s:s*k,x:B[0]-(A[0]-view.x)*k,y:B[1]-(A[1]-view.y)*k};clampV()}
+ else{const k=size()*Math.hypot(re,im);if(k<40||k>20000){re=1;im=0}sim([(A[0]-view.x)/view.s,(A[1]-view.y)/view.s],re,im,(B[0]-A[0])/view.s,(B[1]-A[1])/view.s)}
+ place();
+});
+for(const t of['pointerup','pointercancel'])stage.addEventListener(t,e=>{if(pts.delete(e.pointerId)&&!locked)save()});
+stage.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(-e.deltaY*.0015);
+ if(locked){const s=Math.min(8,Math.max(1,view.s*k)),r=s/view.s;view={s,x:e.clientX-(e.clientX-view.x)*r,y:e.clientY-(e.clientY-view.y)*r};clampV()}
+ else if(size()*k>40&&size()*k<20000){sim([(e.clientX-view.x)/view.s,(e.clientY-view.y)/view.s],k,0);save()}place()},{passive:false});
+stage.addEventListener('keydown',e=>{if(locked||e.target!==stage)return;const n=e.shiftKey?10:1,c=mid(),r=n*Math.PI/360;
+ const f={ArrowLeft:[1,0,-n,0],ArrowRight:[1,0,n,0],ArrowUp:[1,0,0,-n],ArrowDown:[1,0,0,n],'+':[1.02,0],'-':[.98,0],',':[Math.cos(r),-Math.sin(r)],'.':[Math.cos(r),Math.sin(r)]}[e.key];
+ if(f){e.preventDefault();mark();sim(c,...f);place();save()}});
+['oben links','oben rechts','unten rechts','unten links'].forEach((n,i)=>{
+ const b=document.createElement('button');b.className='corner';b.ariaLabel='Ecke '+n;let last=null;
+ const move=(dx,dy)=>{const o=q[i];q[i]=[o[0]+dx,o[1]+dy];const ok=[0,1,2,3].map(j=>{const[a,c,d]=[q[j],q[(j+1)%4],q[(j+2)%4]];return(c[0]-a[0])*(d[1]-c[1])-(c[1]-a[1])*(d[0]-c[0])});if(!(ok.every(v=>v>200)||ok.every(v=>v<-200))){q[i]=o;return false}place();return true};
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);mark();last=[e.clientX,e.clientY]};
+ b.onpointermove=e=>{if(last&&move((e.clientX-last[0])/view.s,(e.clientY-last[1])/view.s))last=[e.clientX,e.clientY]};
+ b.onpointerup=b.onpointercancel=()=>{last=null;save()};
+ b.onkeydown=e=>{const d={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];if(d){e.preventDefault();mark();move(...d);save()}};
+ $('corners').append(b)});
+
+$('op').oninput=e=>{S.op=+e.target.value;ui();save()};
+let dt;$('det').oninput=e=>{S.det=+e.target.value;clearTimeout(dt);dt=setTimeout(all,60)};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;all()});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{S.col=b.dataset.c;all()});
+$('grid').onclick=()=>{S.grid=!S.grid;all()};$('flip').onclick=()=>{S.flip=!S.flip;all()};
+$('warp').onclick=()=>{warp=!warp;if(warp)say('Zieh die vier Punkte auf die Ecken deiner Leinwand. So passt das Bild auch, wenn das Handy schräg steht.');ui()};
+$('rot').onclick=()=>{mark();sim(mid(),0,1);place();save()};
+$('fit').onclick=()=>{mark();view={s:1,x:0,y:0};fit();place();save()};
+$('undo').onclick=()=>{if(hist.length){q=hist.pop();place();ui();save()}};
+$('lock').onclick=()=>{if(warp){warp=false;say('');ui();return}locked=!locked;pts.clear();say(locked?'Fixiert. Mit zwei Fingern vergrößerst du jetzt Leinwand und Vorlage zusammen.':'');ui()};
+$('unzoom').onclick=()=>{view={s:1,x:0,y:0};place()};
+$('blink').onclick=()=>{if(blink){clearInterval(blink);blink=0;pic.style.visibility=''}else blink=setInterval(()=>pic.style.visibility=pic.style.visibility?'':'hidden',900);ui()};
+$('msgx').onclick=()=>say('');
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{await load(f)}catch{say('Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.');return}
+ hist=[];S.flip=false;render();view={s:1,x:0,y:0};fit();place();ui();save();say(stream?'':'Bild geladen. Jetzt die Kamera starten.');
+ try{await db('readwrite',s=>s.put(f,'img'))}catch{}};
+async function awake(){try{wake=await navigator.wakeLock.request('screen')}catch{}}
+$('start').onclick=async()=>{
+ $('start').disabled=true;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  cam.srcObject=stream;cam.hidden=false;$('scene').style.display='none';cam.play().catch(()=>{});
+  const t=stream.getVideoTracks()[0];
+  t.onended=()=>{stream=null;cam.hidden=true;$('scene').style.display='';$('torch').hidden=true;torch=false;ui();say('Die Kamera wurde beendet. Starte sie neu.')};
+  $('torch').hidden=!t.getCapabilities?.().torch;
+  $('torch').onclick=async()=>{try{await t.applyConstraints({advanced:[{torch:!torch}]});torch=!torch;ui()}catch{say('Das Licht lässt sich hier nicht einschalten.')}};
+  awake();say('Handy fest aufstellen, Vorlage auf die Leinwand schieben, dann fixieren.');
+ }catch(e){stream=null;
+  say(e.name==='NotFoundError'?'Keine Kamera gefunden.':e.name==='NotReadableError'?'Die Kamera wird gerade von einer anderen App benutzt.':'Kein Kamerazugriff. Erlaube die Kamera in den iPhone-Einstellungen und versuch es noch einmal.');
+ }
+ $('start').disabled=false;ui();
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stream){awake();cam.play().catch(()=>{})}});
+addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));
+const back=()=>{if(S.n&&own){const m=Math.min(W(),H());q=S.n.map(p=>[p[0]*m+W()/2,p[1]*m+H()/2])}else fit()};
+let lw=W(),lh=H();
+const ro=new ResizeObserver(()=>{if(!src||(W()===lw&&H()===lh))return;lw=W();lh=H();hist=[];view={s:1,x:0,y:0};back();place();ui()});ro.observe(stage);
+const c0=sample();setSrc(c0,c0.width,c0.height);render();ui();fit();place();
+say('Das ist ein Beispiel. Wähle dein Bild und starte die Kamera.');
+db('readonly',s=>s.get('img')).then(async b=>{if(!b||own)return;await load(b);render();back();place();ui();say('Dein letztes Bild ist wieder da. Starte die Kamera.')}).catch(()=>{});
+}
+</script>
+<script>navigator.serviceWorker?.register('sw.js').catch(()=>{})</script></body></html>
