@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Rezeptalbum</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rezeptalbum">
+<meta name="theme-color" content="#eef2f1" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#121a2b" media="(prefers-color-scheme:dark)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Emaille-Geschirr: helle Flächen mit dunkelblauem Rand, Tomatenrot nur zum Aufnehmen */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f1,#121a2b);--card:light-dark(#fff,#1b2540);--ink:light-dark(#17264a,#edf1f7);--dim:light-dark(#55617c,#a7b2ca);--rim:light-dark(#1f3568,#8ea6dc);--on:light-dark(#fff,#121a2b);--soft:light-dark(#dde5e6,#28345a);--red:#c8321f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{flex:1;width:100%;max-width:760px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 18px 24px;display:flex;flex-direction:column}
+section{flex:1;display:flex;flex-direction:column;gap:16px}
+h1,h2,p,ul,ol{margin:0}h1{font-size:30px;line-height:1.12;font-weight:700;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere;outline:none}h2{font-size:19px;font-weight:700}
+.dim{color:var(--dim)}
+button,.btn{font:inherit;font-weight:600;color:inherit;border:0;border-radius:14px;min-height:50px;padding:8px 18px;background:var(--soft);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;touch-action:manipulation}
+.main{background:var(--rim);color:var(--on)}
+.plain{background:none;padding:8px 0;min-height:44px;color:var(--dim)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid var(--rim);outline-offset:2px}
+h1:focus-visible{outline:none}
+textarea,input[type=text]{font:inherit;color:inherit;width:100%;background:var(--card);border:2px solid var(--rim);border-radius:14px;padding:12px 14px}
+textarea{display:block;resize:none}::placeholder{color:var(--dim);opacity:1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar{position:sticky;bottom:0;margin:auto -18px -24px;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);display:flex;gap:10px}.bar>*{flex:1}.bar>.kurz{flex:0 1 auto}
+#say{position:fixed;left:18px;right:18px;top:calc(12px + env(safe-area-inset-top,0px));max-width:560px;margin:auto;z-index:2;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px}
+/* Album */
+#grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}
+#grid a{display:block;color:inherit;text-decoration:none;border-radius:16px}
+.bild{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:3px solid var(--rim);border-radius:16px;background:var(--card)}
+#grid b{display:block;margin-top:8px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+#leer{margin:auto;text-align:center;display:grid;gap:12px;justify-items:center;max-width:330px}#leer svg{width:170px}
+/* Neues Gericht */
+#weg{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:14px;color:var(--dim)}
+#weg li{border-top:4px solid var(--soft);padding-top:6px}#weg li.da{border-color:var(--rim)}#weg [aria-current]{color:var(--ink);font-weight:700}
+#text{flex:1;min-height:200px}
+#rec{align-self:center;width:112px;height:112px;border-radius:50%;background:var(--red);border:5px solid var(--card);box-shadow:0 0 0 3px var(--rim);color:#fff;margin:4px}
+#rec svg{width:46px}#rec[aria-pressed=true]{animation:puls 1.6s infinite}
+@keyframes puls{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--red) 35%,transparent)}}
+@media(prefers-reduced-motion:reduce){#rec[aria-pressed=true]{animation:none;box-shadow:0 0 0 9px var(--red)}}
+#recinfo{text-align:center}
+.liste{list-style:none;padding:0;display:grid;gap:8px}.liste li{display:flex;gap:6px;align-items:start}
+.liste textarea{border-width:1px;overflow:hidden}.liste button{flex:none;width:44px;padding:0;background:none;color:var(--dim);font-size:24px}
+.gruppe{display:grid;gap:10px;justify-items:start}.gruppe>.liste{width:100%}
+#foto{position:relative;width:100%;max-width:460px;align-self:center}#foto .bild{aspect-ratio:4/3}
+#foto svg.bild{padding:40px}
+.datei input{position:absolute;width:1px;height:1px;opacity:0}
+.zwei{display:flex;gap:10px;flex-wrap:wrap}.zwei>*{flex:1 1 170px}
+/* Gericht */
+#dbild{aspect-ratio:auto;max-height:62vh}
+#g ul,#g ol{padding-left:1.3em;display:grid;gap:7px}#g li{overflow-wrap:anywhere;padding-left:4px}#g li::marker{color:var(--dim);font-weight:700}
+#dtext{white-space:pre-wrap;margin-top:8px}summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:600}
+</style></head><body>
+<svg hidden><symbol id="topf" viewBox="0 0 200 160"><path d="M30 62H170V118Q170 146 142 146H58Q30 146 30 118Z" fill="#f7faf9"/><path d="M130 62H170V118Q170 146 142 146H112Q130 140 130 118Z" fill="#d5dfe2"/><path d="M30 74H10V96H30M170 74H190V96H170" fill="none" stroke="#1f3568" stroke-width="9" stroke-linejoin="round"/><path d="M30 62H170V118Q170 146 142 146H58Q30 146 30 118Z" fill="none" stroke="#1f3568" stroke-width="6"/><path d="M34 50Q40 22 100 22T166 50Z" fill="#c8321f"/><path d="M22 50H178V64H22Z" fill="#1f3568"/><circle cx="100" cy="14" r="10" fill="#1f3568"/></symbol></svg>
+<p id="say" role="status" hidden></p>
+<main>
+<section id="album" hidden>
+ <h1 tabindex="-1">Rezeptalbum</h1>
+ <ul id="grid"></ul>
+ <div id="leer" hidden><svg aria-hidden="true" viewBox="0 0 200 160"><use href="#topf"/></svg><h2>Noch keine Gerichte</h2><p class="dim">Sprich dein erstes Rezept ein und mach danach ein Foto davon.</p></div>
+ <div class="bar"><button id="neu" class="main">Neues Gericht</button></div>
+</section>
+
+<section id="w" hidden>
+ <div class="top"><button id="abbruch" class="plain">Abbrechen</button></div>
+ <ol id="weg"><li>Sprechen</li><li>Punkte</li><li>Foto</li><li>Name</li></ol>
+ <h1 id="wt" tabindex="-1"></h1>
+ <div data-s="0" style="flex:1;display:flex;flex-direction:column;gap:14px">
+  <p class="dim">Erzähl, was hineinkommt und wie es gemacht wird. Zum Beispiel: „200 Gramm Mehl, 3 Eier. Zuerst alles verrühren, dann …"</p>
+  <button id="rec" aria-pressed="false" aria-label="Aufnahme"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g id="mic"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></g><rect id="stop" x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" hidden/></svg></button>
+  <p id="recinfo" role="status"></p>
+  <textarea id="text" aria-label="Gesprochenes Rezept" placeholder="Hier erscheint dein Text. Du kannst ihn auch tippen."></textarea>
+ </div>
+ <div data-s="1" class="gruppe" style="gap:22px">
+  <p class="dim">Tippe einen Punkt an, um ihn zu ändern.</p>
+  <div class="gruppe" style="width:100%"><h2>Zutaten</h2><ul class="liste" id="zutaten"></ul><button data-add="zutaten">Zutat hinzufügen</button></div>
+  <div class="gruppe" style="width:100%"><h2>Zubereitung</h2><ol class="liste" id="schritte"></ol><button data-add="schritte">Schritt hinzufügen</button></div>
+ </div>
+ <div data-s="2" id="fotos" style="display:grid;gap:16px">
+  <div id="foto"></div>
+  <div class="zwei"><label class="btn datei main">Foto machen<input type="file" accept="image/*" capture="environment"></label><label class="btn datei">Aus Fotos wählen<input type="file" accept="image/*"></label></div>
+ </div>
+ <div data-s="3"><input id="name" type="text" aria-labelledby="wt" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="z. B. Omas Pfannkuchen"></div>
+ <div class="bar"><button id="zurueck" class="kurz">Zurück</button><button id="weiter" class="main"></button></div>
+</section>
+
+<section id="g" hidden>
+ <div class="top"><button id="dzu" class="plain">Zum Album</button><button id="dweg" class="plain">Löschen</button></div>
+ <img id="dbild" class="bild" alt="">
+ <h1 id="dname" tabindex="-1"></h1>
+ <div class="gruppe"><h2>Zutaten</h2><ul id="dz"></ul></div>
+ <div class="gruppe"><h2>Zubereitung</h2><ol id="ds"></ol></div>
+ <details><summary>Gesprochener Text</summary><p id="dtext" class="dim"></p></details>
+ <div class="bar"><button id="dedit">Bearbeiten</button></div>
+</section>
+</main>
+<script src="stichpunkte.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+let mt;const say=t=>{clearTimeout(mt);$('say').textContent=t;$('say').hidden=!t;if(t)mt=setTimeout(()=>$('say').hidden=true,6000)};
+$('say').onclick=()=>say('');
+
+// Speicher: 'gerichte' = Album, 'entwurf' = angefangenes Gericht (überlebt, wenn das Handy die App beim Fotografieren schließt)
+let dbp;const offen=()=>dbp??=new Promise((ok,no)=>{const r=indexedDB.open('rezeptalbum',1);r.onupgradeneeded=()=>{r.result.createObjectStore('gerichte',{keyPath:'id'});r.result.createObjectStore('entwurf')};r.onsuccess=()=>{r.result.onclose=()=>dbp=null;ok(r.result)};r.onerror=()=>{dbp=null;no(r.error)}});
+const db=async(st,mode,fn)=>{const d=await offen();return new Promise((ok,no)=>{const t=d.transaction(st,mode),x=fn(t.objectStore(st));t.oncomplete=()=>ok(x.result);t.onerror=t.onabort=()=>no(t.error)})};
+
+let E=null; // Entwurf: {id,schritt,text,aus,geaendert,zutaten,schritte,foto,klein,name,datum}
+let st;const merk=()=>{clearTimeout(st);st=setTimeout(sofort,300)};
+const sofort=()=>{clearTimeout(st);return E?db('entwurf','readwrite',s=>s.put(E,'e')).catch(()=>{}):Promise.resolve()};
+const verwerfen=()=>{E=null;clearTimeout(st);return db('entwurf','readwrite',s=>s.delete('e')).catch(()=>{})};
+
+const topf=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 200 160');s.setAttribute('class','bild');s.setAttribute('aria-hidden','true');s.innerHTML='<use href="#topf"/>';return s};
+let urls=[];const url=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
+const bild=(b,alt)=>{if(!b)return topf();const i=new Image();i.className='bild';i.alt=alt;i.src=url(b);return i};
+
+// ---- Ansichten: '' = Album, #neu = Gericht anlegen, #g/<id> = Gericht
+let akt=null;
+const geh=h=>{if(location.hash.slice(1)===h)zeig();else location.hash=h};
+async function zeig(){
+ const h=location.hash.slice(1);if(h!=='neu')stopp();
+ let id='album';
+ try{
+  if(h==='neu'){E??=await db('entwurf','readonly',s=>s.get('e'))||leer();id='w'}
+  else if(h.startsWith('g/')){akt=await db('gerichte','readonly',s=>s.get(h.slice(2)));if(akt)id='g'}
+ }catch{if(h==='neu'){E??=leer();id='w'}}
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+ for(const s of['album','w','g'])$(s).hidden=s!==id;
+ if(id==='w')wizard();else if(id==='g')gericht();else await album();
+ scrollTo(0,0);if(id!=='w')$(id).querySelector('h1').focus({preventScroll:true});
+}
+addEventListener('hashchange',zeig);
+
+async function album(){
+ let l=[];try{l=await db('gerichte','readonly',s=>s.getAll())}catch{say('Das Album lässt sich nicht öffnen. Im privaten Modus speichert der Browser nichts.')}
+ l.sort((a,b)=>b.datum-a.datum);
+ $('grid').replaceChildren(...l.map(r=>{const li=document.createElement('li'),a=document.createElement('a'),b=document.createElement('b');a.href='#g/'+r.id;b.textContent=r.name;a.append(bild(r.klein,''),b);li.append(a);return li}));
+ $('leer').hidden=!!l.length;$('grid').hidden=!l.length;
+}
+const leer=()=>({id:crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2),schritt:0,text:'',aus:null,geaendert:false,zutaten:[],schritte:[],foto:null,klein:null,name:'',datum:Date.now(),alt:false});
+$('neu').onclick=async()=>{E=leer();await sofort();geh('neu')};
+
+function gericht(){
+ const r=akt;$('dname').textContent=r.name;$('dbild').hidden=!r.foto;if(r.foto){$('dbild').src=url(r.foto);$('dbild').alt=r.name}
+ for(const[i,l]of[['dz',r.zutaten],['ds',r.schritte]]){$(i).replaceChildren(...l.map(t=>{const li=document.createElement('li');li.textContent=t;return li}));$(i).parentNode.hidden=!l.length}
+ $('dtext').textContent=r.text;$('g').querySelector('details').hidden=!r.text;$('g').querySelector('details').open=false;
+}
+$('dzu').onclick=()=>geh('');
+$('dweg').onclick=async()=>{if(!confirm(`„${akt.name}" mit Foto und Rezept löschen?`))return;try{await db('gerichte','readwrite',s=>s.delete(akt.id));geh('')}catch{say('Löschen hat nicht geklappt. Versuch es noch einmal.')}};
+$('dedit').onclick=async()=>{E={...akt,schritt:1,aus:akt.text,geaendert:true,alt:true};await sofort();geh('neu')};
+
+// ---- Gericht anlegen
+const TITEL=['Rezept einsprechen','Deine Stichpunkte','Foto vom Gericht','Wie heißt das Gericht?'];
+function wizard(){
+ const s=E.schritt;$('wt').textContent=TITEL[s];
+ document.querySelectorAll('[data-s]').forEach(d=>d.hidden=+d.dataset.s!==s);
+ [...$('weg').children].forEach((l,i)=>{l.classList.toggle('da',i<=s);i===s?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')});
+ $('zurueck').hidden=!s;$('text').value=E.text;$('name').value=E.name;
+ if(s===1){liste('zutaten');liste('schritte')}
+ if(s===2)$('foto').replaceChildren(bild(E.foto,'Dein Foto'));
+ $('fotos').querySelector('label').firstChild.data=E.foto?'Neu fotografieren':'Foto machen';$('fotos').querySelector('label').classList.toggle('main',!E.foto);
+ knopf();
+}
+function knopf(){
+ const s=E.schritt;$('weiter').textContent=['Stichpunkte erstellen','Weiter zum Foto',E.foto?'Weiter':'Ohne Foto weiter',E.alt?'Änderungen speichern':'Im Album speichern'][s];
+ $('weiter').classList.toggle('main',s!==2||!!E.foto);
+ $('weiter').disabled=s===0?!E.text.trim()&&!an:s===3&&!E.name.trim();
+}
+function schritt(n){E.schritt=n;sofort();wizard();scrollTo(0,0);n===3?$('name').focus():$('wt').focus({preventScroll:true})}
+$('zurueck').onclick=()=>schritt(E.schritt-1);
+$('abbruch').onclick=async()=>{
+ const ziel=E.alt?'g/'+E.id:'',inhalt=E.alt||E.text.trim()||E.foto||an;
+ if(inhalt&&!confirm(E.alt?'Änderungen verwerfen?':'Dieses Gericht verwerfen?'))return;
+ await stopp();await verwerfen();geh(ziel);
+};
+$('weiter').onclick=async()=>{
+ const s=E.schritt;
+ if(s===0){
+  $('weiter').disabled=true;await stopp();if(!E)return;
+  if(!E.text.trim()){knopf();return}
+  if(E.text!==E.aus&&(!E.geaendert||confirm('Der Text ist neu. Stichpunkte daraus neu erstellen? Deine Änderungen an den Punkten gehen dabei verloren.'))){Object.assign(E,stichpunkte(E.text),{geaendert:false})}
+  E.aus=E.text;
+ }
+ if(s===1)for(const k of['zutaten','schritte'])E[k]=E[k].map(t=>t.trim()).filter(Boolean);
+ if(s<3)return schritt(s+1);
+ speichern();
+};
+async function speichern(){
+ if(!E.name.trim()||$('weiter').disabled)return;$('weiter').disabled=true;
+ const{id,text,zutaten,schritte,foto,klein,name,datum}=E;
+ try{await db('gerichte','readwrite',s=>s.put({id,text,zutaten,schritte,foto,klein,name:name.trim(),datum}))}
+ catch(e){knopf();say(e?.name==='QuotaExceededError'?'Der Speicher ist voll. Gib auf dem Handy Platz frei und speichere noch einmal.':'Speichern hat nicht geklappt. Versuch es noch einmal.');return}
+ navigator.storage?.persist?.().catch(()=>{});
+ await verwerfen();geh('g/'+id);
+}
+$('text').oninput=e=>{E.text=e.target.value;merk();knopf()};
+$('name').oninput=e=>{E.name=e.target.value;merk();knopf()};
+$('name').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)speichern()};
+
+// Stichpunkte bearbeiten
+const hoch=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+function liste(k,fokus=-1){
+ const l=E[k],w=k==='zutaten'?'Zutat':'Schritt',neu=()=>{E.geaendert=true;merk()};
+ $(k).replaceChildren(...l.map((t,i)=>{
+  const li=document.createElement('li'),a=document.createElement('textarea'),x=document.createElement('button');
+  a.rows=1;a.value=t;a.ariaLabel=`${w} ${i+1}`;a.enterKeyHint='next';x.textContent='×';x.ariaLabel=`${w} ${i+1} entfernen`;
+  a.oninput=()=>{l[i]=a.value=a.value.replace(/\n+/g,' ');hoch(a);neu()};
+  a.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();l.splice(i+1,0,'');neu();liste(k,i+1)}};
+  x.onclick=()=>{l.splice(i,1);neu();liste(k);($(k).children[Math.min(i,l.length-1)]?.lastChild||$(k).nextElementSibling).focus()};
+  li.append(a,x);return li}));
+ $(k).querySelectorAll('textarea').forEach(hoch);
+ if(fokus>=0)$(k).children[fokus].firstChild.focus();
+}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;E[k].push('');E.geaendert=true;merk();liste(k,E[k].length-1)});
+addEventListener('resize',()=>document.querySelectorAll('.liste textarea').forEach(hoch));
+
+// Foto
+const klein=(i,max)=>new Promise((ok,no)=>{const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85)});
+$('fotos').querySelectorAll('input').forEach(n=>n.onchange=async()=>{
+ const f=n.files[0],e=E;n.value='';if(!f)return;const u=URL.createObjectURL(f);
+ try{const i=new Image();i.src=u;await i.decode();const a=await klein(i,1600),b=await klein(i,480);if(E!==e)return;e.foto=a;e.klein=b;sofort();if(e.schritt===2)wizard()}
+ catch{say('Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.')}finally{URL.revokeObjectURL(u)}
+});
+
+// ---- Aufnahme
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const TIPP='Tippe unten ins Textfeld und sprich über das Mikrofon deiner Tastatur.';
+let rec=null,an=false,fertig=null,basis='',start=0,kurz=0;
+const info=t=>$('recinfo').textContent=t;
+function recUi(){$('rec').ariaPressed=an;$('mic').toggleAttribute('hidden',an);$('stop').toggleAttribute('hidden',!an);$('text').readOnly=!!rec;$('rec').ariaLabel=an?'Aufnahme beenden':'Aufnahme starten';if(E)knopf()}
+const plus=(a,b)=>a&&b?a.replace(/\s+$/,'')+' '+b.trim():a||b.trim();
+function hoeren(){
+ const r=rec=new SR(),e=E;r.lang='de-DE';r.continuous=true;r.interimResults=true;basis=e.text;start=Date.now();
+ r.onresult=ev=>{
+  // Android liefert Zwischenstände, die den vorigen Text wiederholen: dann ersetzen statt anhängen
+  const t=[];for(const x of ev.results){const s=x[0].transcript.trim();if(!s)continue;if(t.length&&s.toLowerCase().startsWith(t.at(-1).toLowerCase()))t[t.length-1]=s;else t.push(s)}
+  e.text=plus(basis,t.join(' '));if(E!==e)return;$('text').value=e.text;$('text').scrollTop=1e6;merk();
+ };
+ r.onerror=ev=>{
+  if(ev.error==='no-speech'||ev.error==='aborted')return;an=false;
+  info(ev.error==='not-allowed'?'Kein Zugriff auf das Mikrofon. Erlaube es in den Einstellungen. Oder: '+TIPP:ev.error==='audio-capture'?'Kein Mikrofon gefunden.':ev.error==='network'?'Die Spracherkennung braucht Internet. '+TIPP:'Die Spracherkennung geht hier nicht. '+TIPP);
+ };
+ r.onend=()=>{
+  if(rec!==r)return;rec=null;
+  // Der Browser hört nach Sprechpausen von selbst auf: weiterhören, bis der Nutzer stoppt
+  if(an){kurz=Date.now()-start<800?kurz+1:0;if(kurz<4){try{hoeren();return}catch{}}an=false;info('Die Aufnahme wurde unterbrochen. Tippe zum Weitersprechen.')}
+  recUi();fertig?.();fertig=null;
+ };
+ r.start();
+}
+function stopp(){
+ if(!rec)return Promise.resolve();
+ const r=rec;an=false;info('');recUi();
+ return new Promise(ok=>{const vor=fertig;fertig=()=>{vor?.();ok()};try{r.stop()}catch{}setTimeout(()=>{if(rec===r){r.onresult=null;r.onend();try{r.abort()}catch{}}},1500)});
+}
+$('rec').onclick=()=>{
+ if(an){stopp().then(()=>{if(E?.text.trim())info('Fertig? Oder tippe zum Weitersprechen.')});return}
+ if(rec)return;
+ if(!SR){info('Die Spracherkennung gibt es in diesem Browser nicht. '+TIPP);return}
+ an=true;kurz=0;info('Ich höre zu. Tippe zum Beenden.');
+ try{hoeren()}catch{an=false;rec=null;info('Die Spracherkennung geht hier nicht. '+TIPP)}
+ recUi();
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopp();sofort()}});
+recUi();
+
+// Angefangenes Gericht wieder öffnen
+db('entwurf','readonly',s=>s.get('e')).catch(()=>{}).then(e=>{if(e){E=e;geh('neu')}else if(location.hash==='#neu')geh('');else zeig()});
+}
+</script>
+<script>navigator.serviceWorker?.register('sw.js').catch(()=>{})</script></body></html>
