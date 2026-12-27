@@ -63,8 +63,7 @@ button:disabled{opacity:.4;cursor:default}
 #gitter :focus-visible{z-index:1;outline-offset:-1px}
 .stoss{animation:stoss .3s}@keyframes stoss{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #meldung{min-height:28px;padding:3px 16px;text-align:center;font-size:15px;line-height:1.4}
-#liste{flex:1 0 120px;overflow-y:auto;padding-bottom:10px;border-top:1px solid var(--soft)}
-#liste section{padding-top:10px}#liste h3{font-size:14px;font-weight:600;color:var(--dim);margin-bottom:4px}
+#liste{flex:1 0 120px;overflow-y:auto;padding-top:10px;padding-bottom:10px;border-top:1px solid var(--soft)}
 .worte{display:flex;flex-wrap:wrap;gap:6px}
 .worte button{min-height:44px;padding:4px 11px;letter-spacing:.02em}
 .worte .weg{background:none;color:var(--dim);text-decoration:line-through}
@@ -172,8 +171,8 @@ function buchstaben(ohne=-1){
  return m;
 }
 function liste(){
- const g={};r.plaetze.forEach((p,i)=>(g[p.wort.length]||=[]).push(i));
- $('liste').innerHTML=Object.keys(g).map(l=>`<section><h3>${l} Buchstaben</h3><div class="worte">${g[l].sort((a,b)=>W(a).localeCompare(W(b),'de')).map(i=>`<button data-w="${i}">${W(i)}</button>`).join('')}</div></section>`).join('');
+ // Bewusst alphabetisch und ohne Buchstabenzahl: die Länge soll man selbst abzählen
+ $('liste').innerHTML=`<div class="worte">${r.plaetze.map((_,i)=>i).sort((a,b)=>W(a).localeCompare(W(b),'de')).map(i=>`<button data-w="${i}">${W(i)}</button>`).join('')}</div>`;
 }
 function zeichne(){
  const m=buchstaben(),vor=new Set([...buch,...fest.flatMap(p=>r.plaetze[p].felder)]),gew=new Set(platz<0?[]:r.plaetze[platz].felder),rot=new Set([...falsch].flatMap(p=>r.plaetze[p].felder)),frei=new Set();
@@ -189,12 +188,12 @@ function zeichne(){
  const voll=!A.f&&platz>=0&&A.p[platz]!==undefined&&!fest.includes(platz);
  $('neu').textContent=voll?'Entfernen':'Leeren';
 }
-function beschreibe(){const p=r.plaetze[platz],w=A.p[platz];sag(`${p.quer?'Waagerecht':'Senkrecht'}, ${p.felder.length} Buchstaben`+(fest.includes(platz)?': vorgegeben':w!==undefined?`: ${W(w)}`:''))}
+function beschreibe(){const p=r.plaetze[platz],w=A.p[platz];sag(`${p.quer?'Waagerecht':'Senkrecht'}`+(fest.includes(platz)?': vorgegeben':w!==undefined?`: ${W(w)}`:''))}
 function aendere(tu){schritte.push({...A.p});tu();falsch.clear();merke();zeichne()}
 function ruettle(){const g=$('brett');g.classList.remove('stoss');void g.offsetWidth;g.classList.add('stoss')}
 function einsetzen(w,p){
  if(fest.includes(p)){sag('Dieses Wort ist vorgegeben.');return false}
- if(!passt(w,p)){sag(`${W(w)} hat ${W(w).length} Buchstaben, der Platz hat ${r.plaetze[p].felder.length}.`);ruettle();return false}
+ if(!passt(w,p)){sag(`${W(w)} ist zu ${W(w).length>r.plaetze[p].felder.length?'lang':'kurz'} für diesen Platz.`);ruettle();return false}
  const m=buchstaben(p),fs=r.plaetze[p].felder,i=fs.findIndex((f,i)=>m.has(f)&&m.get(f)!==W(w)[i]);
  if(i>=0){sag(`${W(w)} passt hier nicht: An Stelle ${i+1} steht ${m.get(fs[i])}.`);ruettle();return false}
  platz=wort=-1;aendere(()=>A.p[p]=w);
