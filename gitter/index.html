@@ -64,7 +64,6 @@ button:disabled{opacity:.4;cursor:default}
 .stoss{animation:stoss .3s}@keyframes stoss{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #meldung{min-height:28px;padding:3px 16px;text-align:center;font-size:15px;line-height:1.4}
 #liste{flex:1 0 120px;overflow-y:auto;padding-bottom:10px;border-top:1px solid var(--soft)}
-#alle{background:none;color:var(--dim);padding:8px 0;font-size:15px;text-decoration:underline;text-underline-offset:4px}
 #liste section{padding-top:10px}#liste h3{font-size:14px;font-weight:600;color:var(--dim);margin-bottom:4px}
 .worte{display:flex;flex-wrap:wrap;gap:6px}
 .worte button{min-height:44px;padding:4px 11px;letter-spacing:.02em}
@@ -174,7 +173,7 @@ function buchstaben(ohne=-1){
 }
 function liste(){
  const g={};r.plaetze.forEach((p,i)=>(g[p.wort.length]||=[]).push(i));
- $('liste').innerHTML=Object.keys(g).map(l=>`<section data-l="${l}"><h3>${l} Buchstaben</h3><div class="worte">${g[l].sort((a,b)=>W(a).localeCompare(W(b),'de')).map(i=>`<button data-w="${i}">${W(i)}</button>`).join('')}</div></section>`).join('')+'<button id="alle">Alle Wörter zeigen</button>';
+ $('liste').innerHTML=Object.keys(g).map(l=>`<section><h3>${l} Buchstaben</h3><div class="worte">${g[l].sort((a,b)=>W(a).localeCompare(W(b),'de')).map(i=>`<button data-w="${i}">${W(i)}</button>`).join('')}</div></section>`).join('');
 }
 function zeichne(){
  const m=buchstaben(),vor=new Set([...buch,...fest.flatMap(p=>r.plaetze[p].felder)]),gew=new Set(platz<0?[]:r.plaetze[platz].felder),rot=new Set([...falsch].flatMap(p=>r.plaetze[p].felder)),frei=new Set();
@@ -184,20 +183,20 @@ function zeichne(){
   b.className=[c&&!vor.has(f)&&'stift',rot.has(f)?'falsch':gew.has(f)?'gewaehlt':frei.has(f)&&'passt'].filter(Boolean).join(' ');
   b.setAttribute('aria-label',`Zeile ${(f/r.b|0)+1}, Spalte ${f%r.b+1}, ${c||'leer'}${gew.has(f)?', ausgewählt':''}`);
  }
- const drin=new Set(Object.values(A.p)),l=platz<0?0:r.plaetze[platz].felder.length;
- $('alle').hidden=!l;
- for(const s of $('liste').querySelectorAll('section'))s.hidden=!!l&&+s.dataset.l!==l;
- for(const b of $('liste').querySelectorAll('[data-w]')){const w=+b.dataset.w;b.className=(w===wort||platz>=0&&A.p[platz]===w)?'gewaehlt':drin.has(w)?'weg':'';b.setAttribute('aria-label',W(w)+(drin.has(w)?', eingesetzt':''))}
+ const drin=new Set(Object.values(A.p));
+  for(const b of $('liste').querySelectorAll('[data-w]')){const w=+b.dataset.w;b.className=(w===wort||platz>=0&&A.p[platz]===w)?'gewaehlt':drin.has(w)?'weg':'';b.setAttribute('aria-label',W(w)+(drin.has(w)?', eingesetzt':''))}
  $('undo').disabled=!schritte.length;
  const voll=!A.f&&platz>=0&&A.p[platz]!==undefined&&!fest.includes(platz);
  $('neu').textContent=voll?'Entfernen':'Leeren';
 }
 function beschreibe(){const p=r.plaetze[platz],w=A.p[platz];sag(`${p.quer?'Waagerecht':'Senkrecht'}, ${p.felder.length} Buchstaben`+(fest.includes(platz)?': vorgegeben':w!==undefined?`: ${W(w)}`:''))}
 function aendere(tu){schritte.push({...A.p});tu();falsch.clear();merke();zeichne()}
+function ruettle(){const g=$('brett');g.classList.remove('stoss');void g.offsetWidth;g.classList.add('stoss')}
 function einsetzen(w,p){
  if(fest.includes(p)){sag('Dieses Wort ist vorgegeben.');return false}
+ if(!passt(w,p)){sag(`${W(w)} hat ${W(w).length} Buchstaben, der Platz hat ${r.plaetze[p].felder.length}.`);ruettle();return false}
  const m=buchstaben(p),fs=r.plaetze[p].felder,i=fs.findIndex((f,i)=>m.has(f)&&m.get(f)!==W(w)[i]);
- if(i>=0){sag(`${W(w)} passt hier nicht: An Stelle ${i+1} steht ${m.get(fs[i])}.`);const g=$('brett');g.classList.remove('stoss');void g.offsetWidth;g.classList.add('stoss');return false}
+ if(i>=0){sag(`${W(w)} passt hier nicht: An Stelle ${i+1} steht ${m.get(fs[i])}.`);ruettle();return false}
  platz=wort=-1;aendere(()=>A.p[p]=w);
  const rest=r.plaetze.length-Object.keys(A.p).length;sag(rest===1?'Noch ein Wort.':`Noch ${rest} Wörter.`);
  if(!rest)fertig();
@@ -216,7 +215,7 @@ $('gitter').onclick=e=>{
  platz=i<0?(an.find(p=>A.p[p]===undefined)??an[0]):an.length>1&&!b.dataset.w?an[1-i]:-1;
  for(const x of $('gitter').children)if(x!==b||platz<0||i<0)delete x.dataset.w;
  if(i>=0&&platz>=0)b.dataset.w=1;
- zeichne();$('liste').scrollTop=0;platz>=0?beschreibe():sag('Tippe auf ein Feld, dann auf ein Wort.');
+ zeichne();platz>=0?beschreibe():sag('Tippe auf ein Feld, dann auf ein Wort.');
 };
 $('gitter').onkeydown=e=>{
  const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-r.b,ArrowDown:r.b}[e.key];if(!d||!e.target.dataset.f)return;e.preventDefault();
@@ -224,7 +223,6 @@ $('gitter').onkeydown=e=>{
 };
 $('liste').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.id==='alle'){platz=-1;zeichne();sag('');return}
  const w=+b.dataset.w,wo=ort(w);
  if(wo>=0){wort=-1;platz=wo;zeichne();beschreibe();return}
  if(platz>=0){einsetzen(w,platz);return}
