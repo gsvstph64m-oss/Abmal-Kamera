@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Gitterrätsel</title>
+<meta name="claude:search" content="Gitterrätsel zum Spielen: Wörter aus einer Liste so ins leere Gitter setzen, dass alle Kreuzungen stimmen. 400 deutsche Rätsel in vier Schwierigkeitsgraden, mit Tipp, Prüfen, Rückgängig und Zeitmessung. Gelb wie ein Rätselheft, mit weißem Gitter und blauer Kugelschreiberschrift. Auch bekannt als Kreuzgitter, Wörter einsetzen, Fill-in oder Kriss Kross.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gitterrätsel">
+<meta name="theme-color" content="#ffd21f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=Patrick+Hand&display=swap">
+<style>
+/* Rätselheft: gelber Umschlag, weißes Papier, blauer Kugelschreiber */
+:root{color-scheme:light dark;--gelb:#ffd21f;--auf:#17171a;--bg:light-dark(#fff,#1e1f24);--ink:light-dark(#17171a,#f2f1ec);--dim:light-dark(#5b5b63,#b3b2ad);--soft:light-dark(#efeff1,#33353d);--stift:#1b3fc4;--rot:light-dark(#c4201d,#ff9086)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Archivo,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+button{font:inherit;font-weight:600;color:inherit;border:0;border-radius:10px;min-height:46px;padding:8px 16px;background:var(--soft);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--stift);outline-offset:2px}
+.main{background:var(--auf);color:#fff}
+.dim{color:var(--dim)}
+.rand{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Start */
+#start{min-height:100%;display:flex;flex-direction:column}
+.umschlag{background:var(--gelb);color:var(--auf);padding-top:calc(26px + env(safe-area-inset-top,0px));padding-bottom:30px}
+.innen{max-width:860px;margin:auto}
+.umschlag .innen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,5vw,56px);align-items:end}
+.logo{display:grid;grid-template-columns:repeat(6,clamp(30px,8.6vw,54px));grid-auto-rows:clamp(30px,8.6vw,54px);font-weight:800;font-size:clamp(19px,5.4vw,34px);margin:0;line-height:1}
+.logo i{font-style:normal;display:grid;place-items:center;background:#fff;border:2px solid var(--auf);margin:0 -2px -2px 0}
+.logo .s{font:400 1.2em/1 "Patrick Hand",cursive;color:var(--stift)}
+.zahl{font-size:clamp(40px,12vw,84px);font-weight:800;line-height:.95;letter-spacing:-.03em}
+.umschlag p{line-height:1.3}.umschlag .main{margin-top:16px;width:100%;max-width:280px}
+#auswahl{padding-top:22px;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+#stufen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#stufen button{padding:10px 4px;line-height:1.2}#stufen small{display:block;font-weight:500;font-size:13px;color:var(--dim)}
+#stufen [aria-pressed=true]{background:var(--gelb);color:var(--auf)}#stufen [aria-pressed=true] small{color:inherit}
+#info{margin:16px 0 14px}
+#nummern{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
+#nummern button{padding:0;min-height:50px;background:none;border:2px solid var(--soft);font-variant-numeric:tabular-nums}
+#nummern .an{border-color:var(--gelb);border-style:dashed}
+#nummern .fertig{background:var(--gelb);border-color:var(--gelb);color:var(--auf)}
+#nummern .fertig::after{content:"";display:inline-block;width:5px;height:10px;margin:0 0 1px 6px;border:solid;border-width:0 2.5px 2.5px 0;transform:rotate(40deg)}
+
+/* Spiel */
+#spiel{height:100%;display:flex;flex-direction:column}
+.kopf{background:var(--gelb);color:var(--auf);display:flex;align-items:center;gap:10px;padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px}
+.kopf button{background:none;padding:0 12px 0 0;display:flex;align-items:center;gap:6px}.kopf svg{width:22px}
+.kopf h2{flex:1;font-size:19px;font-weight:800;text-align:center;outline:none}
+#zeit{min-width:74px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.feldraum{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+#brett{flex:none;padding:12px 10px 4px;display:grid;place-content:center}
+#gitter{display:grid;--z:min(calc((100vw - 20px)/var(--b)),max(20px,calc((100dvh - 290px)/var(--h))),42px);grid-template-columns:repeat(var(--b),var(--z));grid-auto-rows:var(--z)}
+#gitter button{position:relative;min-height:0;padding:0;border-radius:0;background:#fff;color:#17171a;border:1.5px solid #17171a;margin:0 -1.5px -1.5px 0;font-size:calc(var(--z)*.62);font-weight:800;line-height:1;display:grid;place-items:center}
+#gitter .stift{font:400 calc(var(--z)*.8)/1 "Patrick Hand",cursive;color:var(--stift)}
+#gitter .gewaehlt{background:var(--gelb)}
+#gitter .falsch{background:#ffc9c4;color:#a81512}
+#gitter .passt{background:#dfe6ff}
+#gitter :focus-visible{z-index:1;outline-offset:-1px}
+.stoss{animation:stoss .3s}@keyframes stoss{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#meldung{min-height:28px;padding:3px 16px;text-align:center;font-size:15px;line-height:1.4}
+#liste{flex:1 0 120px;overflow-y:auto;padding-bottom:10px;border-top:1px solid var(--soft)}
+#alle{background:none;color:var(--dim);padding:8px 0;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#liste section{padding-top:10px}#liste h3{font-size:14px;font-weight:600;color:var(--dim);margin-bottom:4px}
+.worte{display:flex;flex-wrap:wrap;gap:6px}
+.worte button{min-height:44px;padding:4px 11px;letter-spacing:.02em}
+.worte .weg{background:none;color:var(--dim);text-decoration:line-through}
+.worte .gewaehlt{background:var(--gelb);color:var(--auf)}
+.leiste{display:grid;grid-template-columns:1.45fr 1fr .8fr 1.3fr;gap:6px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--soft)}
+.leiste button{padding:4px;font-size:15px}
+@media(min-width:760px){
+ .feldraum{display:grid;grid-template:1fr auto/auto minmax(0,1fr);justify-content:center}
+ #brett{grid-row:1;align-content:center;padding:20px}#meldung{grid-row:2;grid-column:1;padding-bottom:12px}
+ #liste{grid-row:1/3;grid-column:2;border-top:0;border-left:1px solid var(--soft);padding-top:8px}
+ #gitter{--z:min(calc((100vw - 340px)/var(--b)),calc((100dvh - 190px)/var(--h)),46px)}
+ .leiste button{font-size:16px}
+}
+dialog{border:0;border-radius:18px;padding:26px 22px;width:min(380px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 12px 50px #0006}
+dialog::backdrop{background:#0008}
+dialog h2{font-size:30px;font-weight:800;line-height:1.1;margin-bottom:8px}
+dialog div{display:grid;gap:8px;margin-top:20px}
+#ende{background:var(--gelb);color:var(--auf)}#ende button:not(.main){background:#fff}
+@media(prefers-reduced-motion:reduce){.stoss{animation:none}}
+</style></head><body>
+
+<div id="start">
+ <header class="umschlag rand"><div class="innen">
+  <h1 class="logo" aria-label="Gitterrätsel" id="logo"></h1>
+  <div><div class="zahl" id="gesamt"></div><p id="gesamttext"></p><button class="main" id="weiter"></button></div>
+ </div></header>
+ <main id="auswahl" class="rand"><div class="innen">
+  <div id="stufen" role="group" aria-label="Schwierigkeit"></div>
+  <p id="info" class="dim"></p>
+  <div id="nummern"></div>
+ </div></main>
+</div>
+
+<div id="spiel" hidden>
+ <header class="kopf rand">
+  <button id="zurueck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle</button>
+  <h2 id="titel" tabindex="-1"></h2><span id="zeit" role="timer" aria-live="off"></span>
+ </header>
+ <div class="feldraum">
+  <div id="brett"><div id="gitter" role="group" aria-label="Gitter"></div></div>
+  <p id="meldung" role="status"></p>
+  <div id="liste" class="rand"></div>
+ </div>
+ <div class="leiste rand"><button id="undo">Rückgängig</button><button id="pruef">Prüfen</button><button id="tipp">Tipp</button><button id="neu">Leeren</button></div>
+</div>
+
+<dialog id="ende" aria-labelledby="endetitel"><h2 id="endetitel">Gelöst!</h2><p id="endetext"></p><div><button class="main" id="naechstes">Nächstes Rätsel</button><button id="uebersicht">Zur Übersicht</button></div></dialog>
+<dialog id="frage" aria-labelledby="fragetitel"><h2 id="fragetitel">Gitter leeren?</h2><p>Alle eingesetzten Wörter kommen zurück in die Liste, die Zeit beginnt neu.</p><div><button class="main" id="ja">Leeren</button><button id="nein">Weiterspielen</button></div></dialog>
+
+<script src="gitter.js"></script>
+<script src="raetsel.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const STUFEN={leicht:['Leicht','Kleines Gitter, einfache Hauptwörter. Zwei Wörter stehen schon drin.'],mittel:['Mittel','Rund 20 Wörter. Eines steht schon drin.'],schwer:['Schwer','Rund 26 Wörter. Nur ein oder zwei Buchstaben sind vorgegeben.'],experte:['Experte','Rund 36 Wörter im großen Gitter, meist ohne jede Vorgabe.']};
+const S='gitter-1';
+// Spielstand: stand[stufe][nummer] = {p:{Platz:Platz des Wortes in der Lösung}, t:Sekunden, h:Tipps, f:Gitter ist voll, g:schon einmal gelöst}
+let D={stand:{},stufe:'leicht',zuletzt:null};
+try{const d=JSON.parse(localStorage.getItem(S));if(d&&d.stand)D={...D,...d}}catch{}
+if(!STUFEN[D.stufe])D.stufe='leicht';
+const merke=()=>{try{localStorage.setItem(S,JSON.stringify(D))}catch{}};
+const stand=(s,n)=>D.stand[s]?.[n],uhr=t=>(t>=3600?(t/3600|0)+':'+String((t/60|0)%60).padStart(2,'0'):(t/60|0))+':'+String(t%60).padStart(2,'0');
+const offen=s=>RAETSEL[s].findIndex((_,n)=>!stand(s,n)?.g);
+
+$('logo').innerHTML=[...'RÄTSEL'].map((c,i)=>`<i style="grid-area:3/${i+1}" aria-hidden="true">${c}</i>`).join('')+[...'GITTER'].map((c,i)=>i===2?'':`<i class="s" style="grid-area:${i+1}/3" aria-hidden="true">${c}</i>`).join('');
+
+/* Start */
+function start(){
+ halt();$('spiel').hidden=true;$('start').hidden=false;
+ const alle=Object.keys(STUFEN),fertig=s=>RAETSEL[s].filter((_,n)=>stand(s,n)?.g).length,ges=alle.reduce((a,s)=>a+fertig(s),0),zahl=alle.reduce((a,s)=>a+RAETSEL[s].length,0);
+ $('gesamt').textContent=ges||zahl;$('gesamttext').textContent=ges?`von ${zahl} Rätseln gelöst`:'Rätsel in vier Stufen';
+ const z=D.zuletzt,laeuft=z&&RAETSEL[z[0]]?.[z[1]]&&!stand(...z)?.f,o=offen(D.stufe);
+ $('weiter').textContent=laeuft?`Weiter: ${STUFEN[z[0]][0]} ${z[1]+1}`:`${STUFEN[D.stufe][0]} ${Math.max(o,0)+1} starten`;
+ $('weiter').onclick=()=>laeuft?spiele(...z):spiele(D.stufe,Math.max(o,0));
+ $('stufen').innerHTML=alle.map(s=>`<button data-s="${s}" aria-pressed="${s===D.stufe}">${STUFEN[s][0]}<small>${fertig(s)}/${RAETSEL[s].length}</small></button>`).join('');
+ $('info').textContent=STUFEN[D.stufe][1];
+ $('nummern').innerHTML=RAETSEL[D.stufe].map((_,n)=>{const d=stand(D.stufe,n),k=d?.g?'fertig':d&&Object.keys(d.p).length?'an':'';return `<button data-n="${n}" class="${k}" aria-label="Rätsel ${n+1}${k==='fertig'?', gelöst':k?', angefangen':''}">${n+1}</button>`}).join('');
+}
+$('stufen').onclick=e=>{const b=e.target.closest('button');if(b){D.stufe=b.dataset.s;merke();start();document.querySelector(`[data-s=${D.stufe}]`).focus({preventScroll:true})}};
+$('nummern').onclick=e=>{const b=e.target.closest('button');if(b)spiele(D.stufe,+b.dataset.n)};
+
+/* Spiel */
+let r,fest,buch,A,stufe,nr,platz=-1,wort=-1,falsch=new Set(),schritte=[],takt=0;
+const W=i=>r.plaetze[i].wort,ort=w=>+(Object.keys(A.p).find(p=>A.p[p]===w)??-1),passt=(w,p)=>W(w).length===r.plaetze[p].felder.length;
+const setze=()=>{A={p:Object.fromEntries(fest.map(p=>[p,p])),t:0,h:0,f:false,g:!!stand(stufe,nr)?.g};(D.stand[stufe]||={})[nr]=A};
+function spiele(s,n){
+ stufe=s;nr=n;const q=RAETSEL[s][n];r=Gitter.lies(q[0]);fest=q[1];buch=q[2];
+ A=stand(s,n);if(!A)setze();
+ D.stufe=s;D.zuletzt=[s,n];merke();
+ platz=wort=-1;falsch.clear();schritte=[];
+ $('start').hidden=true;$('spiel').hidden=false;
+ $('titel').textContent=`${STUFEN[s][0]} ${n+1}`;
+ const g=$('gitter');g.style.setProperty('--b',r.b);g.style.setProperty('--h',r.h);
+ g.innerHTML=r.zeichen.map((c,f)=>c==='.'?'':`<button data-f="${f}" style="grid-area:${(f/r.b|0)+1}/${f%r.b+1}"></button>`).join('');
+ sag(A.f?`Gelöst in ${uhr(A.t)}. Mit „Leeren“ spielst du es noch einmal.`:'Tippe auf ein Feld, dann auf ein Wort.');
+ liste();zeichne();$('liste').scrollTop=0;$('titel').focus({preventScroll:true});los();
+}
+const sag=t=>$('meldung').textContent=t;
+function los(){clearInterval(takt);$('zeit').textContent=uhr(A.t);takt=setInterval(()=>{if(document.hidden||A.f)return;A.t++;$('zeit').textContent=uhr(A.t);if(A.t%5===0)merke()},1000)}
+function halt(){clearInterval(takt);if(A)merke()}
+// Welche Buchstaben stehen gerade im Gitter? ohne: diesen Platz nicht mitzählen
+function buchstaben(ohne=-1){
+ const m=new Map(buch.map(f=>[f,r.zeichen[f]]));
+ for(const p in A.p)if(+p!==ohne)r.plaetze[p].felder.forEach((f,i)=>m.set(f,W(A.p[p])[i]));
+ return m;
+}
+function liste(){
+ const g={};r.plaetze.forEach((p,i)=>(g[p.wort.length]||=[]).push(i));
+ $('liste').innerHTML=Object.keys(g).map(l=>`<section data-l="${l}"><h3>${l} Buchstaben</h3><div class="worte">${g[l].sort((a,b)=>W(a).localeCompare(W(b),'de')).map(i=>`<button data-w="${i}">${W(i)}</button>`).join('')}</div></section>`).join('')+'<button id="alle">Alle Wörter zeigen</button>';
+}
+function zeichne(){
+ const m=buchstaben(),vor=new Set([...buch,...fest.flatMap(p=>r.plaetze[p].felder)]),gew=new Set(platz<0?[]:r.plaetze[platz].felder),rot=new Set([...falsch].flatMap(p=>r.plaetze[p].felder)),frei=new Set();
+ if(wort>=0)r.plaetze.forEach((p,i)=>{if(A.p[i]===undefined&&passt(wort,i))p.felder.forEach(f=>frei.add(f))});
+ for(const b of $('gitter').children){
+  const f=+b.dataset.f,c=m.get(f)||'';b.textContent=c;
+  b.className=[c&&!vor.has(f)&&'stift',rot.has(f)?'falsch':gew.has(f)?'gewaehlt':frei.has(f)&&'passt'].filter(Boolean).join(' ');
+  b.setAttribute('aria-label',`Zeile ${(f/r.b|0)+1}, Spalte ${f%r.b+1}, ${c||'leer'}${gew.has(f)?', ausgewählt':''}`);
+ }
+ const drin=new Set(Object.values(A.p)),l=platz<0?0:r.plaetze[platz].felder.length;
+ $('alle').hidden=!l;
+ for(const s of $('liste').querySelectorAll('section'))s.hidden=!!l&&+s.dataset.l!==l;
+ for(const b of $('liste').querySelectorAll('[data-w]')){const w=+b.dataset.w;b.className=(w===wort||platz>=0&&A.p[platz]===w)?'gewaehlt':drin.has(w)?'weg':'';b.setAttribute('aria-label',W(w)+(drin.has(w)?', eingesetzt':''))}
+ $('undo').disabled=!schritte.length;
+ const voll=!A.f&&platz>=0&&A.p[platz]!==undefined&&!fest.includes(platz);
+ $('neu').textContent=voll?'Entfernen':'Leeren';
+}
+function beschreibe(){const p=r.plaetze[platz],w=A.p[platz];sag(`${p.quer?'Waagerecht':'Senkrecht'}, ${p.felder.length} Buchstaben`+(fest.includes(platz)?': vorgegeben':w!==undefined?`: ${W(w)}`:''))}
+function aendere(tu){schritte.push({...A.p});tu();falsch.clear();merke();zeichne()}
+function einsetzen(w,p){
+ if(fest.includes(p)){sag('Dieses Wort ist vorgegeben.');return false}
+ const m=buchstaben(p),fs=r.plaetze[p].felder,i=fs.findIndex((f,i)=>m.has(f)&&m.get(f)!==W(w)[i]);
+ if(i>=0){sag(`${W(w)} passt hier nicht: An Stelle ${i+1} steht ${m.get(fs[i])}.`);const g=$('brett');g.classList.remove('stoss');void g.offsetWidth;g.classList.add('stoss');return false}
+ platz=wort=-1;aendere(()=>A.p[p]=w);
+ const rest=r.plaetze.length-Object.keys(A.p).length;sag(rest===1?'Noch ein Wort.':`Noch ${rest} Wörter.`);
+ if(!rest)fertig();
+ return true;
+}
+$('gitter').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const f=+b.dataset.f,an=r.an[f];
+ if(wort>=0){
+  const z=an.filter(p=>A.p[p]===undefined&&passt(wort,p));
+  // Kreuzung: den Platz nehmen, an dem das Wort auch zu den Buchstaben passt
+  if(z.length){const m=buchstaben(),gut=z.find(p=>r.plaetze[p].felder.every((x,i)=>!m.has(x)||m.get(x)===W(wort)[i]));einsetzen(wort,gut??z[0]);zeichne();return}
+  wort=-1;
+ }
+ // Nochmal auf eine Kreuzung tippen wechselt die Richtung, danach wird abgewählt
+ const i=an.indexOf(platz);
+ platz=i<0?(an.find(p=>A.p[p]===undefined)??an[0]):an.length>1&&!b.dataset.w?an[1-i]:-1;
+ for(const x of $('gitter').children)if(x!==b||platz<0||i<0)delete x.dataset.w;
+ if(i>=0&&platz>=0)b.dataset.w=1;
+ zeichne();$('liste').scrollTop=0;platz>=0?beschreibe():sag('Tippe auf ein Feld, dann auf ein Wort.');
+};
+$('gitter').onkeydown=e=>{
+ const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-r.b,ArrowDown:r.b}[e.key];if(!d||!e.target.dataset.f)return;e.preventDefault();
+ const von=+e.target.dataset.f;for(let f=von+d;f>=0&&f<r.zeichen.length&&(Math.abs(d)>1||(f/r.b|0)===(von/r.b|0));f+=d){const n=$('gitter').querySelector(`[data-f="${f}"]`);if(n){n.focus();return}}
+};
+$('liste').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='alle'){platz=-1;zeichne();sag('');return}
+ const w=+b.dataset.w,wo=ort(w);
+ if(wo>=0){wort=-1;platz=wo;zeichne();beschreibe();return}
+ if(platz>=0){einsetzen(w,platz);return}
+ wort=wort===w?-1:w;zeichne();sag(wort<0?'':`Wohin soll ${W(w)}? Tippe auf einen blauen Platz.`);
+};
+$('undo').onclick=()=>{A.p=schritte.pop();platz=wort=-1;falsch.clear();merke();zeichne();sag('Letzter Schritt zurückgenommen.')};
+$('pruef').onclick=()=>{
+ falsch=new Set(Object.keys(A.p).map(Number).filter(p=>A.p[p]!==p));platz=wort=-1;zeichne();
+ sag(falsch.size?(falsch.size===1?'Ein Wort steht falsch.':`${falsch.size} Wörter stehen falsch.`):Object.keys(A.p).length>fest.length?'Bis hierhin stimmt alles.':'Noch nichts eingesetzt.');
+};
+$('tipp').onclick=()=>{
+ // Hilft am gewählten Platz, sonst dort, wo schon die meisten Buchstaben stehen
+ const m=buchstaben(),zahl=p=>r.plaetze[p].felder.filter(f=>m.get(f)===r.zeichen[f]).length,off=r.plaetze.map((_,i)=>i).filter(p=>A.p[p]!==p);
+ if(!off.length)return;
+ const p=off.includes(platz)?platz:off.sort((a,b)=>zahl(b)-zahl(a))[0];let raus=0;
+ aendere(()=>{
+  A.h++;const alt=ort(p);if(alt>=0){delete A.p[alt];raus++}
+  if(A.p[p]!==undefined){delete A.p[p];raus++}
+  for(const f of r.plaetze[p].felder)for(const q of r.an[f])if(q!==p&&A.p[q]!==undefined&&W(A.p[q])[r.plaetze[q].felder.indexOf(f)]!==r.zeichen[f]){delete A.p[q];raus++}
+  A.p[p]=p;platz=p;wort=-1;
+ });
+ sag(`Tipp: ${W(p)}`+(raus?'. Falsche Wörter sind wieder in der Liste.':''));
+ if(Object.keys(A.p).length===r.plaetze.length)fertig();
+};
+$('neu').onclick=()=>{
+ if(!A.f&&platz>=0&&A.p[platz]!==undefined&&!fest.includes(platz)){const w=W(A.p[platz]);aendere(()=>delete A.p[platz]);sag(`${w} ist wieder in der Liste.`);return}
+ $('frage').showModal();
+};
+$('ja').onclick=()=>{$('frage').close();setze();merke();platz=wort=-1;schritte=[];falsch.clear();zeichne();los();sag('')};
+$('nein').onclick=()=>$('frage').close();
+function fertig(){
+ // Volles Gitter ohne Widerspruch ist die Lösung, denn jedes Rätsel hat genau eine
+ A.f=A.g=true;halt();platz=-1;zeichne();sag('');
+ $('endetext').textContent=`${STUFEN[stufe][0]} ${nr+1} in ${uhr(A.t)}, ${A.h?A.h===1?'mit einem Tipp':`mit ${A.h} Tipps`:'ganz ohne Tipp'}.`;
+ $('naechstes').hidden=offen(stufe)<0;$('ende').showModal();
+}
+$('naechstes').onclick=()=>{let n=RAETSEL[stufe].findIndex((_,i)=>i>nr&&!stand(stufe,i)?.g);if(n<0)n=offen(stufe);$('ende').close();spiele(stufe,n)};
+$('uebersicht').onclick=()=>{$('ende').close();start()};
+$('ende').oncancel=e=>{e.preventDefault();$('ende').close();start()};
+$('zurueck').onclick=start;
+addEventListener('pagehide',()=>A&&merke());
+start();
+}
+</script>
+<script>try{navigator.serviceWorker?.register('sw.js').catch(()=>{})}catch{}</script></body></html>
