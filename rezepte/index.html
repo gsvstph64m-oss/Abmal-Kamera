@@ -75,6 +75,7 @@ textarea{display:block;resize:none}::placeholder{color:var(--dim);opacity:1}
   <p class="dim">Erzähl, was hineinkommt und wie es gemacht wird. Zum Beispiel: „200 Gramm Mehl, 3 Eier. Zuerst alles verrühren, dann …"</p>
   <button id="rec" aria-pressed="false" aria-label="Aufnahme"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g id="mic"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></g><rect id="stop" x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" hidden/></svg></button>
   <p id="recinfo" role="status"></p>
+  <button id="neustart" hidden style="align-self:center">Mikrofon neu starten</button>
   <textarea id="text" aria-label="Gesprochenes Rezept" placeholder="Hier erscheint dein Text. Du kannst ihn auch tippen."></textarea>
  </div>
  <div data-s="1" class="gruppe" style="gap:22px">
@@ -231,42 +232,61 @@ $('fotos').querySelectorAll('input').forEach(n=>n.onchange=async()=>{
 // ---- Aufnahme
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const TIPP='Tippe unten ins Textfeld und sprich über das Mikrofon deiner Tastatur.';
-let rec=null,an=false,fertig=null,basis='',start=0,kurz=0;
-const info=t=>$('recinfo').textContent=t;
+let rec=null,an=false,fertig=null,basis='',start=0,kurzAn=0,zuletzt=0,wach=0,taub=0;
+const info=(t,neu=false)=>{$('recinfo').textContent=t;$('neustart').hidden=!neu};
 function recUi(){$('rec').ariaPressed=an;$('mic').toggleAttribute('hidden',an);$('stop').toggleAttribute('hidden',!an);$('text').readOnly=!!rec;$('rec').ariaLabel=an?'Aufnahme beenden':'Aufnahme starten';if(E)knopf()}
 const plus=(a,b)=>a&&b?a.replace(/\s+$/,'')+' '+b.trim():a||b.trim();
+// iPhone: Eine weitere Aufnahme startet oft „taub" – sie läuft, hört aber nichts. Dagegen:
+// alte Aufnahme ganz abbauen, kurze Pause, Mikrofon-Modus neu setzen, und wenn nichts ankommt, von selbst neu ansetzen.
+const PAUSE=400,STILL=8000;
+const tonModus=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+function abbauen(r){clearTimeout(wach);r.onresult=r.onerror=r.onend=r.onspeechstart=null;try{r.abort()}catch{}if(rec===r)rec=null;zuletzt=Date.now();tonModus('auto')}
+const hoerNicht=()=>{an=false;recUi();info('Das Mikrofon liefert keinen Ton. '+TIPP,true)};
 function hoeren(){
- const r=rec=new SR(),e=E;r.lang='de-DE';r.continuous=true;r.interimResults=true;basis=e.text;start=Date.now();
+ const r=rec=new SR(),e=E;r.lang='de-DE';r.continuous=true;r.interimResults=true;basis=e.text;
+ const lebt=()=>{clearTimeout(wach);taub=0};
+ r.onspeechstart=lebt;
  r.onresult=ev=>{
+  if(rec!==r)return;lebt();
   // Android liefert Zwischenstände, die den vorigen Text wiederholen: dann ersetzen statt anhängen
   const t=[];for(const x of ev.results){const s=x[0].transcript.trim();if(!s)continue;if(t.length&&s.toLowerCase().startsWith(t.at(-1).toLowerCase()))t[t.length-1]=s;else t.push(s)}
   e.text=plus(basis,t.join(' '));if(E!==e)return;$('text').value=e.text;$('text').scrollTop=1e6;merk();
  };
  r.onerror=ev=>{
   if(ev.error==='no-speech'||ev.error==='aborted')return;an=false;
-  info(ev.error==='not-allowed'?'Kein Zugriff auf das Mikrofon. Erlaube es in den Einstellungen. Oder: '+TIPP:ev.error==='audio-capture'?'Kein Mikrofon gefunden.':ev.error==='network'?'Die Spracherkennung braucht Internet. '+TIPP:'Die Spracherkennung geht hier nicht. '+TIPP);
+  info(ev.error==='not-allowed'?'Kein Zugriff auf das Mikrofon. Erlaube es in den Einstellungen. Oder: '+TIPP:ev.error==='audio-capture'?'Kein Mikrofon gefunden.':ev.error==='network'?'Die Spracherkennung braucht Internet. '+TIPP:'Die Spracherkennung geht hier nicht. '+TIPP,ev.error==='audio-capture');
  };
  r.onend=()=>{
-  if(rec!==r)return;rec=null;
+  if(rec!==r)return;abbauen(r);
   // Der Browser hört nach Sprechpausen von selbst auf: weiterhören, bis der Nutzer stoppt
-  if(an){kurz=Date.now()-start<800?kurz+1:0;if(kurz<4){try{hoeren();return}catch{}}an=false;info('Die Aufnahme wurde unterbrochen. Tippe zum Weitersprechen.')}
+  if(an){kurzAn=Date.now()-start<800?kurzAn+1:0;if(kurzAn<4){los();return}an=false;info('Die Aufnahme wurde unterbrochen. Tippe zum Weitersprechen.',true)}
   recUi();fertig?.();fertig=null;
  };
- r.start();
+ wach=setTimeout(()=>{if(rec!==r||!an)return;abbauen(r);if(++taub<2)los();else hoerNicht()},STILL);
+ tonModus('play-and-record');start=Date.now();r.start();
+}
+// Startet sofort oder, kurz nach einer anderen Aufnahme, erst nach der Pause
+let warte=0;
+function los(){
+ clearTimeout(warte);recUi();
+ const jetzt=()=>{if(!an||rec||!E)return;try{hoeren();recUi()}catch{if(rec)abbauen(rec);an=false;recUi();info('Die Spracherkennung geht gerade nicht. '+TIPP,true)}};
+ const rest=zuletzt+PAUSE-Date.now();rest>0?warte=setTimeout(jetzt,rest):jetzt();
 }
 function stopp(){
- if(!rec)return Promise.resolve();
- const r=rec;an=false;info('');recUi();
- return new Promise(ok=>{const vor=fertig;fertig=()=>{vor?.();ok()};try{r.stop()}catch{}setTimeout(()=>{if(rec===r){r.onresult=null;r.onend();try{r.abort()}catch{}}},1500)});
+ clearTimeout(warte);clearTimeout(wach);if(an)info('');an=false;
+ if(!rec){recUi();return Promise.resolve()}
+ const r=rec;recUi();
+ return new Promise(ok=>{const vor=fertig;fertig=()=>{vor?.();ok()};try{r.stop()}catch{}setTimeout(()=>{if(rec===r)r.onend()},1500)});
 }
-$('rec').onclick=()=>{
- if(an){stopp().then(()=>{if(E?.text.trim())info('Fertig? Oder tippe zum Weitersprechen.')});return}
- if(rec)return;
+$('rec').onclick=async()=>{
+ if(an){stopp().then(()=>{if(!an&&E?.text.trim())info('Fertig? Oder tippe zum Weitersprechen.')});return}
  if(!SR){info('Die Spracherkennung gibt es in diesem Browser nicht. '+TIPP);return}
- an=true;kurz=0;info('Ich höre zu. Tippe zum Beenden.');
- try{hoeren()}catch{an=false;rec=null;info('Die Spracherkennung geht hier nicht. '+TIPP)}
- recUi();
+ an=true;kurzAn=taub=0;info('Ich höre zu. Tippe zum Beenden.');recUi();
+ // Die vorige Aufnahme beendet sich noch: onend startet dann gleich die neue
+ if(!rec)los();
 };
+// Seite neu laden: der Entwurf ist gespeichert und öffnet sich danach wieder
+$('neustart').onclick=async()=>{await sofort();location.reload()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopp();sofort()}});
 recUi();
 
